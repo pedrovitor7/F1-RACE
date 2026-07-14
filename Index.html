@@ -1,0 +1,2473 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F1 Career Simulator</title>
+
+  <style>
+    :root {
+      --bg: #080a0f;
+      --panel: #121620;
+      --panel-2: #191f2c;
+      --text: #f4f6fb;
+      --muted: #9299aa;
+      --accent: #ff293d;
+      --accent-2: #ff8b2d;
+      --line: rgba(255, 255, 255, 0.09);
+      --success: #2adb86;
+      --danger: #ff5d6c;
+      --gold: #ffd15a;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 88% 0%, rgba(255, 41, 61, 0.2), transparent 32%),
+        radial-gradient(circle at 12% 90%, rgba(255, 139, 45, 0.1), transparent 28%),
+        linear-gradient(135deg, #06080c, #10141e 65%, #080a0f);
+      font-family: Inter, Arial, sans-serif;
+    }
+
+    button,
+    select {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1450px, 94%);
+      margin: 0 auto;
+      padding: 32px 0 50px;
+    }
+
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      margin: 0 0 8px;
+      color: var(--accent-2);
+      font-size: 0.74rem;
+      font-weight: 900;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.2rem, 5vw, 4.5rem);
+      line-height: 0.92;
+      letter-spacing: -0.065em;
+    }
+
+    .subtitle {
+      max-width: 750px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      line-height: 1.65;
+    }
+
+    .season-badge {
+      min-width: 190px;
+      padding: 16px 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: rgba(255, 255, 255, 0.045);
+      text-align: center;
+      backdrop-filter: blur(16px);
+    }
+
+    .season-badge span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .season-badge strong {
+      display: block;
+      margin-top: 5px;
+      font-size: 1.7rem;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr auto auto;
+      gap: 12px;
+      padding: 14px;
+      margin-bottom: 20px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(18, 22, 32, 0.9);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.25);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 0.73rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    select {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 14px;
+      color: var(--text);
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      outline: none;
+    }
+
+    select:disabled {
+      opacity: 0.86;
+      cursor: not-allowed;
+    }
+
+    button {
+      min-height: 48px;
+      padding: 0 20px;
+      color: #fff;
+      border: 0;
+      border-radius: 12px;
+      font-weight: 900;
+      transition: transform 0.2s, filter 0.2s, opacity 0.2s;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    button:disabled {
+      opacity: 0.52;
+      cursor: wait;
+      transform: none;
+    }
+
+    .primary {
+      align-self: end;
+      background: linear-gradient(135deg, var(--accent), #d50031);
+    }
+
+    .secondary {
+      align-self: end;
+      background: #2a3140;
+      border: 1px solid var(--line);
+    }
+
+    .race-status {
+      display: none;
+      padding: 20px;
+      margin-bottom: 20px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--panel);
+    }
+
+    .race-status.active {
+      display: block;
+    }
+
+    .status-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+      margin-bottom: 12px;
+    }
+
+    .status-head span {
+      color: var(--muted);
+    }
+
+    .progress {
+      height: 10px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #272d3a;
+    }
+
+    .progress-bar {
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.1s linear;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .panel {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: rgba(18, 22, 32, 0.92);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+    }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-header h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .panel-header span {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: right;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    th,
+    td {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.015);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    tbody tr {
+      transition: background 0.15s;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .position {
+      width: 55px;
+      color: var(--muted);
+      font-weight: 900;
+    }
+
+    .podium-1 .position {
+      color: #ffd75a;
+    }
+
+    .podium-2 .position {
+      color: #d7dce5;
+    }
+
+    .podium-3 .position {
+      color: #d58b53;
+    }
+
+    .driver {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 190px;
+    }
+
+    .team-dot {
+      width: 10px;
+      height: 31px;
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: var(--team-color);
+      box-shadow: 0 0 18px color-mix(in srgb, var(--team-color), transparent 38%);
+    }
+
+    .driver strong {
+      display: block;
+    }
+
+    .driver small {
+      display: block;
+      margin-top: 3px;
+      color: var(--muted);
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 25px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 900;
+    }
+
+    .tag.dnf {
+      color: #ff9ca6;
+      background: rgba(255, 82, 99, 0.11);
+    }
+
+    .tag.points {
+      color: #7ff0b7;
+      background: rgba(38, 217, 128, 0.1);
+    }
+
+    .tag.champion {
+      color: #ffe188;
+      background: rgba(255, 209, 90, 0.12);
+    }
+
+    .side-stack {
+      display: grid;
+      gap: 20px;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 16px;
+    }
+
+    .summary-card {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-2);
+    }
+
+    .summary-card span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .summary-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 1rem;
+    }
+
+    .empty {
+      padding: 44px 24px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.65;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      padding: 15px;
+    }
+
+    .history-card {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-2);
+    }
+
+    .history-season {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 13px;
+      color: #191000;
+      background: linear-gradient(135deg, var(--gold), #ff9f35);
+      font-weight: 950;
+    }
+
+    .history-card strong,
+    .history-card small {
+      display: block;
+    }
+
+    .history-card small {
+      margin-top: 4px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+
+    .legacy-section {
+      display: grid;
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .legacy-grid {
+      display: grid;
+      grid-template-columns: 1.25fr 0.9fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .portrait {
+      --portrait-color: #555;
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 46px;
+      height: 46px;
+      overflow: hidden;
+      border: 2px solid color-mix(in srgb, var(--portrait-color), white 15%);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 35% 25%, rgba(255,255,255,.22), transparent 30%),
+        var(--portrait-color);
+      box-shadow: 0 0 20px color-mix(in srgb, var(--portrait-color), transparent 58%);
+    }
+
+    .portrait.large {
+      width: 76px;
+      height: 76px;
+      border-width: 3px;
+    }
+
+    .portrait img {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      background: var(--portrait-color);
+    }
+
+    .portrait span {
+      position: relative;
+      z-index: 1;
+      color: white;
+      font-size: .8rem;
+      font-weight: 950;
+      letter-spacing: .03em;
+    }
+
+    .portrait.large span {
+      font-size: 1.05rem;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 13px;
+      padding: 16px;
+      max-height: 760px;
+      overflow-y: auto;
+    }
+
+    .champion-history-card {
+      --champion-color: #777;
+      position: relative;
+      display: grid;
+      grid-template-columns: 74px 1fr auto;
+      gap: 15px;
+      align-items: center;
+      overflow: hidden;
+      padding: 15px;
+      border: 1px solid color-mix(in srgb, var(--champion-color), transparent 62%);
+      border-radius: 17px;
+      background:
+        linear-gradient(110deg,
+          color-mix(in srgb, var(--champion-color), transparent 84%),
+          rgba(255,255,255,.025) 55%),
+        var(--panel-2);
+    }
+
+    .champion-history-card::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 5px;
+      background: var(--champion-color);
+    }
+
+    .champion-year {
+      display: grid;
+      place-items: center;
+      min-height: 58px;
+      border-radius: 14px;
+      color: white;
+      background: var(--champion-color);
+      box-shadow: 0 10px 30px color-mix(in srgb, var(--champion-color), transparent 50%);
+      font-size: 1.05rem;
+      font-weight: 950;
+    }
+
+    .champion-person {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .champion-person h3 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .champion-person p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.45;
+    }
+
+    .constructor-chip {
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255,255,255,.045);
+      text-align: right;
+    }
+
+    .constructor-chip span,
+    .constructor-chip strong {
+      display: block;
+    }
+
+    .constructor-chip span {
+      color: var(--muted);
+      font-size: .67rem;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .constructor-chip strong {
+      margin-top: 5px;
+      font-size: .84rem;
+    }
+
+    .fame-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .fame-card {
+      --fame-color: #777;
+      position: relative;
+      overflow: hidden;
+      padding: 15px;
+      border: 1px solid color-mix(in srgb, var(--fame-color), transparent 68%);
+      border-radius: 17px;
+      background:
+        radial-gradient(circle at 100% 0%,
+          color-mix(in srgb, var(--fame-color), transparent 80%),
+          transparent 45%),
+        var(--panel-2);
+    }
+
+    .fame-card-top {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .fame-card h3 {
+      margin: 0;
+      font-size: .97rem;
+    }
+
+    .fame-card p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: .76rem;
+    }
+
+    .fame-numbers {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 13px;
+    }
+
+    .fame-number {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,.035);
+    }
+
+    .fame-number span,
+    .fame-number strong {
+      display: block;
+    }
+
+    .fame-number span {
+      color: var(--muted);
+      font-size: .64rem;
+      letter-spacing: .06em;
+      text-transform: uppercase;
+    }
+
+    .fame-number strong {
+      margin-top: 5px;
+      font-size: 1rem;
+    }
+
+    .title-years {
+      margin-top: 11px;
+      color: var(--muted);
+      font-size: .72rem;
+      line-height: 1.5;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      margin-top: 9px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      color: #7ff0b7;
+      background: rgba(38,217,128,.1);
+      font-size: .66rem;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+
+    .status-pill.retired {
+      color: #ffb1b8;
+      background: rgba(255,82,99,.1);
+    }
+
+    .team-fame-list,
+    .development-list {
+      display: grid;
+      gap: 10px;
+      padding: 15px;
+    }
+
+    .team-fame-card,
+    .development-row {
+      --team-color: #777;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--panel-2);
+    }
+
+    .team-fame-head,
+    .development-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .team-fame-name,
+    .development-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .team-mark {
+      width: 9px;
+      height: 34px;
+      border-radius: 99px;
+      background: var(--team-color);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--team-color), transparent 45%);
+    }
+
+    .team-fame-card small,
+    .development-row small {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+    }
+
+    .power-bar {
+      height: 8px;
+      margin-top: 11px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255,255,255,.07);
+    }
+
+    .power-fill {
+      height: 100%;
+      border-radius: inherit;
+      background: var(--team-color);
+    }
+
+    .trend-up {
+      color: #74e9ad;
+    }
+
+    .trend-down {
+      color: #ff8e99;
+    }
+
+    .trend-flat {
+      color: var(--muted);
+    }
+
+    .legacy-empty {
+      padding: 35px 20px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1000px) {
+      .legacy-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .champion-history-card {
+        grid-template-columns: 62px 1fr;
+      }
+
+      .constructor-chip {
+        grid-column: 1 / -1;
+        text-align: left;
+      }
+    }
+
+    .footer-note {
+      margin: 24px 0 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(3, 5, 9, 0.82);
+      backdrop-filter: blur(14px);
+    }
+
+    .modal-backdrop.active {
+      display: grid;
+    }
+
+    .modal {
+      width: min(760px, 100%);
+      max-height: 90vh;
+      overflow-y: auto;
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at top right, rgba(255, 41, 61, 0.17), transparent 35%),
+        #111620;
+      box-shadow: 0 30px 100px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-hero {
+      padding: 28px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modal-hero p {
+      margin: 0 0 8px;
+      color: var(--accent-2);
+      font-size: 0.73rem;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .modal-hero h2 {
+      margin: 0;
+      font-size: clamp(1.7rem, 4vw, 3rem);
+      letter-spacing: -0.045em;
+    }
+
+    .modal-hero .modal-subtitle {
+      margin: 10px 0 0;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .modal-content {
+      display: grid;
+      gap: 16px;
+      padding: 22px 28px;
+    }
+
+    .champion-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .champion-box {
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel-2);
+    }
+
+    .champion-box span {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .champion-box strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 1.25rem;
+    }
+
+    .market-section {
+      padding: 17px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .market-section h3 {
+      margin: 0 0 12px;
+      font-size: 0.95rem;
+    }
+
+    .market-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 10px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .market-row:first-of-type {
+      border-top: 0;
+    }
+
+    .market-row span {
+      color: var(--muted);
+      text-align: right;
+    }
+
+    .modal-actions {
+      padding: 0 28px 28px;
+    }
+
+    .modal-actions button {
+      width: 100%;
+      background: linear-gradient(135deg, var(--accent), #d50031);
+    }
+
+    @media (max-width: 1000px) {
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .dashboard {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .hero {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .primary,
+      .secondary {
+        width: 100%;
+      }
+
+      .summary-grid,
+      .champion-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .market-row {
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .market-row span {
+        text-align: left;
+      }
+
+      th,
+      td {
+        padding: 12px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Career Championship</p>
+        <h1>F1 Simulator</h1>
+        <p class="subtitle">
+          Comece em 2026 com um grid equilibrado, evolução por potencial e calendários completos. No fim da última corrida, o jogo proclama
+          os campeões, atualiza o histórico, envelhece o grid, aposenta veteranos,
+          promove novatos e prepara uma nova temporada.
+        </p>
+      </div>
+
+      <div class="season-badge">
+        <span>Ano da temporada</span>
+        <strong id="seasonNumber">1</strong>
+      </div>
+    </section>
+
+    <section class="controls">
+      <div class="field">
+        <label for="track">Próxima etapa do calendário</label>
+        <select id="track" disabled></select>
+      </div>
+
+      <div class="field">
+        <label for="weather">Clima</label>
+        <select id="weather">
+          <option value="random">Aleatório</option>
+          <option value="dry">Seco</option>
+          <option value="mixed">Misto</option>
+          <option value="wet">Chuva</option>
+        </select>
+      </div>
+
+      <button class="primary" id="simulateBtn">Simular corrida</button>
+      <button class="secondary" id="resetBtn">Reiniciar carreira</button>
+    </section>
+
+    <section class="race-status" id="raceStatus">
+      <div class="status-head">
+        <strong id="statusText">Preparando o grid...</strong>
+        <span id="lapText">Volta 0/0</span>
+      </div>
+
+      <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+      </div>
+    </section>
+
+    <section class="dashboard">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Resultado da corrida</h2>
+          <span id="raceTitle">Nenhuma corrida simulada</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Pos.</th>
+                <th>Piloto</th>
+                <th>Idade</th>
+                <th>Status</th>
+                <th>Pontos</th>
+              </tr>
+            </thead>
+            <tbody id="raceResults">
+              <tr>
+                <td colspan="5" class="empty">
+                  Simule a primeira etapa para começar a temporada.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="side-stack">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Resumo da etapa</h2>
+            <span id="roundCounter">Etapa 1 de 10</span>
+          </div>
+
+          <div class="summary-grid">
+            <div class="summary-card">
+              <span>Vencedor</span>
+              <strong id="winnerName">—</strong>
+            </div>
+
+            <div class="summary-card">
+              <span>Volta rápida</span>
+              <strong id="fastestLapName">—</strong>
+            </div>
+
+            <div class="summary-card">
+              <span>Clima</span>
+              <strong id="weatherName">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Campeonato de pilotos</h2>
+            <span>Pontos da temporada</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Piloto</th>
+                  <th>Idade</th>
+                  <th>Pts.</th>
+                </tr>
+              </thead>
+              <tbody id="driverStandings"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Construtores</h2>
+            <span>Soma dos dois pilotos</span>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Pos.</th>
+                  <th>Equipe</th>
+                  <th>Pts.</th>
+                </tr>
+              </thead>
+              <tbody id="teamStandings"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Desenvolvimento dos carros</h2>
+            <span>Força atual e tendência</span>
+          </div>
+          <div class="development-list" id="teamDevelopmentList"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="legacy-section">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Linha do tempo dos campeões</h2>
+          <span>Todo o histórico, ano por ano</span>
+        </div>
+        <div class="timeline" id="championshipTimeline"></div>
+      </div>
+
+      <div class="legacy-grid">
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Hall da Fama dos pilotos</h2>
+            <span>Títulos, vitórias, nacionalidade e legado</span>
+          </div>
+          <div class="fame-grid" id="driverHallOfFame"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2>Hall da Fama das equipes</h2>
+            <span>Construtoras campeãs da sua carreira</span>
+          </div>
+          <div class="team-fame-list" id="teamHallOfFame"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      A carreira, o Hall da Fama, as aposentadorias e a evolução das equipes são salvos automaticamente no navegador.
+    </p>
+  </main>
+
+  <div class="modal-backdrop" id="seasonModal">
+    <section class="modal">
+      <div class="modal-hero">
+        <p>Temporada encerrada</p>
+        <h2 id="modalTitle">Temos um novo campeão</h2>
+        <div class="modal-subtitle" id="modalSubtitle"></div>
+      </div>
+
+      <div class="modal-content">
+        <div class="champion-grid">
+          <div class="champion-box">
+            <span>Campeão de pilotos</span>
+            <strong id="driverChampion">—</strong>
+          </div>
+
+          <div class="champion-box">
+            <span>Campeã de construtores</span>
+            <strong id="teamChampion">—</strong>
+          </div>
+        </div>
+
+        <div class="market-section">
+          <h3>Aposentadorias</h3>
+          <div id="retirementList"></div>
+        </div>
+
+        <div class="market-section">
+          <h3>Novatos promovidos</h3>
+          <div id="rookieList"></div>
+        </div>
+
+        <div class="market-section">
+          <h3>Evolução dos carros para a próxima temporada</h3>
+          <div id="modalDevelopmentList"></div>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button id="nextSeasonBtn">Começar próxima temporada</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+    const STORAGE_KEY = "f1-career-simulator-v9-equilibrio-evolucao";
+
+    const tracks = [
+      { name: "Bahrein", laps: 57, chaos: 0.07, overtaking: 0.72 },
+      { name: "Ímola", laps: 63, chaos: 0.10, overtaking: 0.38 },
+      { name: "Mônaco", laps: 78, chaos: 0.16, overtaking: 0.15 },
+      { name: "Silverstone", laps: 52, chaos: 0.09, overtaking: 0.82 },
+      { name: "Spa-Francorchamps", laps: 44, chaos: 0.13, overtaking: 0.88 },
+      { name: "Monza", laps: 53, chaos: 0.08, overtaking: 0.90 },
+      { name: "Singapura", laps: 62, chaos: 0.18, overtaking: 0.42 },
+      { name: "Austin", laps: 56, chaos: 0.11, overtaking: 0.76 },
+      { name: "Interlagos", laps: 71, chaos: 0.17, overtaking: 0.84 },
+      { name: "Abu Dhabi", laps: 58, chaos: 0.06, overtaking: 0.68 }
+    ];
+
+    function officialDriverPhoto(slug, folder = "2025Drivers") {
+      return `https://media.formula1.com/image/upload/f_auto,c_limit,q_auto,w_320/content/dam/fom-website/drivers/${folder}/${slug}`;
+    }
+
+    function generatedPortrait(name, color = "444444") {
+      const cleanColor = color.replace("#", "");
+      return `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=${cleanColor}&color=ffffff&bold=true&size=256`;
+    }
+
+    const initialDrivers = [
+      // McLaren
+      { name: "Lando Norris", age: 26, nationality: "Britânico", flag: "🇬🇧", photo: officialDriverPhoto("norris"), team: "McLaren", color: "#ff8700", pace: 95, wet: 94, reliability: 93, teamPower: 95, potential: 97, titles: 1, titleYears: [2025], careerWins: 11 },
+      { name: "Oscar Piastri", age: 25, nationality: "Australiano", flag: "🇦🇺", photo: officialDriverPhoto("piastri"), team: "McLaren", color: "#ff8700", pace: 95, wet: 92, reliability: 94, teamPower: 95, potential: 98, titles: 0, titleYears: [], careerWins: 9 },
+
+      // Ferrari
+      { name: "Charles Leclerc", age: 28, nationality: "Monegasco", flag: "🇲🇨", photo: officialDriverPhoto("leclerc"), team: "Ferrari", color: "#e8002d", pace: 94, wet: 93, reliability: 92, teamPower: 94, potential: 96, titles: 0, titleYears: [], careerWins: 8 },
+      { name: "Lewis Hamilton", age: 41, nationality: "Britânico", flag: "🇬🇧", photo: officialDriverPhoto("hamilton"), team: "Ferrari", color: "#e8002d", pace: 93, wet: 97, reliability: 92, teamPower: 94, potential: 93, titles: 7, titleYears: [2008, 2014, 2015, 2017, 2018, 2019, 2020], careerWins: 105 },
+
+      // Red Bull
+      { name: "Max Verstappen", age: 28, nationality: "Neerlandês", flag: "🇳🇱", photo: officialDriverPhoto("verstappen"), team: "Red Bull", color: "#3153ff", pace: 96, wet: 97, reliability: 94, teamPower: 94, potential: 98, titles: 4, titleYears: [2021, 2022, 2023, 2024], careerWins: 71 },
+      { name: "Isack Hadjar", age: 21, nationality: "Francês", flag: "🇫🇷", photo: officialDriverPhoto("hadjar"), team: "Red Bull", color: "#3153ff", pace: 88, wet: 87, reliability: 87, teamPower: 94, potential: 96, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Mercedes
+      { name: "George Russell", age: 28, nationality: "Britânico", flag: "🇬🇧", photo: officialDriverPhoto("russell"), team: "Mercedes", color: "#00d2be", pace: 94, wet: 94, reliability: 94, teamPower: 93, potential: 98, titles: 0, titleYears: [], careerWins: 5 },
+      { name: "Kimi Antonelli", age: 19, nationality: "Italiano", flag: "🇮🇹", photo: officialDriverPhoto("antonelli"), team: "Mercedes", color: "#00d2be", pace: 89, wet: 88, reliability: 88, teamPower: 93, potential: 99, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Aston Martin
+      { name: "Fernando Alonso", age: 44, nationality: "Espanhol", flag: "🇪🇸", photo: officialDriverPhoto("alonso"), team: "Aston Martin", color: "#229971", pace: 92, wet: 96, reliability: 92, teamPower: 86, potential: 92, titles: 2, titleYears: [2005, 2006], careerWins: 32 },
+      { name: "Lance Stroll", age: 27, nationality: "Canadense", flag: "🇨🇦", photo: officialDriverPhoto("stroll"), team: "Aston Martin", color: "#229971", pace: 83, wet: 82, reliability: 87, teamPower: 86, potential: 87, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Alpine
+      { name: "Pierre Gasly", age: 30, nationality: "Francês", flag: "🇫🇷", photo: officialDriverPhoto("gasly"), team: "Alpine", color: "#2293d1", pace: 87, wet: 88, reliability: 89, teamPower: 83, potential: 90, titles: 0, titleYears: [], careerWins: 1 },
+      { name: "Franco Colapinto", age: 23, nationality: "Argentino", flag: "🇦🇷", photo: officialDriverPhoto("colapinto"), team: "Alpine", color: "#2293d1", pace: 85, wet: 84, reliability: 86, teamPower: 83, potential: 94, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Haas
+      { name: "Esteban Ocon", age: 29, nationality: "Francês", flag: "🇫🇷", photo: officialDriverPhoto("ocon"), team: "Haas", color: "#b6babd", pace: 86, wet: 86, reliability: 89, teamPower: 82, potential: 89, titles: 0, titleYears: [], careerWins: 1 },
+      { name: "Oliver Bearman", age: 21, nationality: "Britânico", flag: "🇬🇧", photo: officialDriverPhoto("bearman"), team: "Haas", color: "#b6babd", pace: 85, wet: 84, reliability: 86, teamPower: 82, potential: 96, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Williams
+      { name: "Carlos Sainz", age: 31, nationality: "Espanhol", flag: "🇪🇸", photo: officialDriverPhoto("sainz"), team: "Williams", color: "#37bedd", pace: 91, wet: 92, reliability: 93, teamPower: 86, potential: 93, titles: 0, titleYears: [], careerWins: 4 },
+      { name: "Alex Albon", age: 30, nationality: "Tailandês", flag: "🇹🇭", photo: officialDriverPhoto("albon"), team: "Williams", color: "#37bedd", pace: 88, wet: 89, reliability: 90, teamPower: 86, potential: 91, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Racing Bulls
+      { name: "Liam Lawson", age: 24, nationality: "Neozelandês", flag: "🇳🇿", photo: officialDriverPhoto("lawson"), team: "Racing Bulls", color: "#6692ff", pace: 85, wet: 85, reliability: 86, teamPower: 81, potential: 93, titles: 0, titleYears: [], careerWins: 0 },
+      { name: "Arvid Lindblad", age: 18, nationality: "Britânico", flag: "🇬🇧", photo: generatedPortrait("Arvid Lindblad", "#6692ff"), team: "Racing Bulls", color: "#6692ff", pace: 83, wet: 82, reliability: 83, teamPower: 81, potential: 98, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Audi
+      { name: "Nico Hülkenberg", age: 38, nationality: "Alemão", flag: "🇩🇪", photo: officialDriverPhoto("hulkenberg"), team: "Audi", color: "#d9ff00", pace: 85, wet: 86, reliability: 90, teamPower: 81, potential: 85, titles: 0, titleYears: [], careerWins: 0 },
+      { name: "Gabriel Bortoleto", age: 21, nationality: "Brasileiro", flag: "🇧🇷", photo: officialDriverPhoto("bortoleto"), team: "Audi", color: "#d9ff00", pace: 84, wet: 83, reliability: 86, teamPower: 81, potential: 96, titles: 0, titleYears: [], careerWins: 0 },
+
+      // Cadillac
+      { name: "Sergio Pérez", age: 36, nationality: "Mexicano", flag: "🇲🇽", photo: officialDriverPhoto("perez", "2024Drivers"), team: "Cadillac", color: "#d6ad60", pace: 87, wet: 89, reliability: 90, teamPower: 82, potential: 87, titles: 0, titleYears: [], careerWins: 6 },
+      { name: "Valtteri Bottas", age: 36, nationality: "Finlandês", flag: "🇫🇮", photo: officialDriverPhoto("bottas", "2024Drivers"), team: "Cadillac", color: "#d6ad60", pace: 86, wet: 88, reliability: 91, teamPower: 82, potential: 86, titles: 0, titleYears: [], careerWins: 10 }
+    ];
+
+    const rookieFirstNames = [
+      "Matteo", "Theo", "Arthur", "Enzo", "Rafael", "Caio", "Luca", "Noah",
+      "Elias", "Davi", "Mika", "Hugo", "Leo", "Nico", "Tomás", "Oliver",
+      "Kenji", "Santiago", "Adam", "Victor", "Daniel", "Felipe"
+    ];
+
+    const rookieLastNames = [
+      "Moretti", "Silva", "Keller", "Dubois", "Tanaka", "Martínez", "Costa",
+      "Rossi", "Meyer", "Pereira", "Andersson", "Almeida", "Ricci", "Sato",
+      "Navarro", "Ferreira", "Bianchi", "Mendes", "Vargas", "Nakamura"
+    ];
+
+
+    const rookieNationalities = [
+      { nationality: "Brasileiro", flag: "🇧🇷" },
+      { nationality: "Britânico", flag: "🇬🇧" },
+      { nationality: "Italiano", flag: "🇮🇹" },
+      { nationality: "Francês", flag: "🇫🇷" },
+      { nationality: "Alemão", flag: "🇩🇪" },
+      { nationality: "Espanhol", flag: "🇪🇸" },
+      { nationality: "Australiano", flag: "🇦🇺" },
+      { nationality: "Japonês", flag: "🇯🇵" },
+      { nationality: "Mexicano", flag: "🇲🇽" },
+      { nationality: "Argentino", flag: "🇦🇷" },
+      { nationality: "Neozelandês", flag: "🇳🇿" },
+      { nationality: "Finlandês", flag: "🇫🇮" },
+      { nationality: "Canadense", flag: "🇨🇦" },
+      { nationality: "Neerlandês", flag: "🇳🇱" }
+    ];
+
+    const trackSelect = document.querySelector("#track");
+    const weatherSelect = document.querySelector("#weather");
+    const simulateBtn = document.querySelector("#simulateBtn");
+    const resetBtn = document.querySelector("#resetBtn");
+
+    const raceStatus = document.querySelector("#raceStatus");
+    const statusText = document.querySelector("#statusText");
+    const lapText = document.querySelector("#lapText");
+    const progressBar = document.querySelector("#progressBar");
+
+    const raceResults = document.querySelector("#raceResults");
+    const driverStandingsBody = document.querySelector("#driverStandings");
+    const teamStandingsBody = document.querySelector("#teamStandings");
+    const teamDevelopmentList = document.querySelector("#teamDevelopmentList");
+    const championshipTimeline = document.querySelector("#championshipTimeline");
+    const driverHallOfFame = document.querySelector("#driverHallOfFame");
+    const teamHallOfFame = document.querySelector("#teamHallOfFame");
+
+    const raceTitle = document.querySelector("#raceTitle");
+    const roundCounter = document.querySelector("#roundCounter");
+    const winnerName = document.querySelector("#winnerName");
+    const fastestLapName = document.querySelector("#fastestLapName");
+    const weatherName = document.querySelector("#weatherName");
+    const seasonNumber = document.querySelector("#seasonNumber");
+
+    const seasonModal = document.querySelector("#seasonModal");
+    const modalTitle = document.querySelector("#modalTitle");
+    const modalSubtitle = document.querySelector("#modalSubtitle");
+    const driverChampion = document.querySelector("#driverChampion");
+    const teamChampion = document.querySelector("#teamChampion");
+    const retirementList = document.querySelector("#retirementList");
+    const rookieList = document.querySelector("#rookieList");
+    const modalDevelopmentList = document.querySelector("#modalDevelopmentList");
+    const nextSeasonBtn = document.querySelector("#nextSeasonBtn");
+
+    let state = loadState();
+
+    function clamp(value, minimum, maximum) {
+      return Math.max(minimum, Math.min(maximum, value));
+    }
+
+    function randomBetween(minimum, maximum) {
+      return Math.random() * (maximum - minimum) + minimum;
+    }
+
+    function randomInteger(minimum, maximum) {
+      return Math.floor(randomBetween(minimum, maximum + 1));
+    }
+
+    function randomNormal() {
+      return Math.random() + Math.random() + Math.random() + Math.random() - 2;
+    }
+
+    function createDriver(driver, index) {
+      return {
+        id: driver.id || `driver-${index}-${driver.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`,
+        ...driver,
+        points: driver.points || 0,
+        wins: driver.wins || 0,
+        podiums: driver.podiums || 0,
+        nationality: driver.nationality || "Não informada",
+        flag: driver.flag || "🏁",
+        photo: driver.photo || generatedPortrait(driver.name, driver.color || "#555555"),
+        potential: driver.potential || Math.max(driver.pace || 80, 88),
+        titles: driver.titles || 0,
+        titleYears: Array.isArray(driver.titleYears) ? driver.titleYears : [],
+        careerWins: driver.careerWins || 0,
+        seasons: driver.seasons || 0,
+        rookie: Boolean(driver.rookie)
+      };
+    }
+
+
+    function createInitialTeamRecords() {
+      const records = {};
+
+      initialDrivers.forEach(driver => {
+        if (!records[driver.team]) {
+          records[driver.team] = {
+            name: driver.team,
+            color: driver.color,
+            titles: 0,
+            championshipYears: [],
+            currentPower: driver.teamPower,
+            bestPower: driver.teamPower,
+            lastDelta: 0
+          };
+        }
+      });
+
+      return records;
+    }
+
+    function ensureTeamRecords(records = {}) {
+      const complete = { ...records };
+
+      initialDrivers.forEach(driver => {
+        if (!complete[driver.team]) {
+          complete[driver.team] = {
+            name: driver.team,
+            color: driver.color,
+            titles: 0,
+            championshipYears: [],
+            currentPower: driver.teamPower,
+            bestPower: driver.teamPower,
+            lastDelta: 0
+          };
+        }
+      });
+
+      return complete;
+    }
+
+    function createFreshState() {
+      return {
+        season: 2026,
+        round: 0,
+        seasonCompleted: false,
+        drivers: initialDrivers.map(createDriver),
+        retiredLegends: [],
+        teamRecords: createInitialTeamRecords(),
+        history: [],
+        lastRace: null,
+        pendingSummary: null
+      };
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+
+        if (saved && Array.isArray(saved.drivers) && saved.drivers.length === initialDrivers.length) {
+          saved.drivers = saved.drivers.map(createDriver);
+          saved.history = Array.isArray(saved.history) ? saved.history : [];
+          saved.retiredLegends = Array.isArray(saved.retiredLegends)
+            ? saved.retiredLegends.map(createDriver)
+            : [];
+          saved.teamRecords = ensureTeamRecords(saved.teamRecords);
+          saved.round = Number(saved.round) || 0;
+          saved.season = Number(saved.season) || 2026;
+          saved.seasonCompleted = Boolean(saved.seasonCompleted);
+          return saved;
+        }
+      } catch (error) {
+        console.warn("Não foi possível carregar o save.", error);
+      }
+
+      return createFreshState();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function resolveWeather() {
+      if (weatherSelect.value !== "random") {
+        return weatherSelect.value;
+      }
+
+      const roll = Math.random();
+
+      if (roll < 0.62) return "dry";
+      if (roll < 0.84) return "mixed";
+      return "wet";
+    }
+
+    function weatherLabel(weather) {
+      return {
+        dry: "Seco",
+        mixed: "Misto",
+        wet: "Chuva"
+      }[weather];
+    }
+
+    function calculateDriverScore(driver, track, weather) {
+      const wetWeight = weather === "wet" ? 0.28 : weather === "mixed" ? 0.14 : 0;
+      const paceWeight = 0.68 - wetWeight;
+      const carWeight = 0.32;
+
+      let score =
+        driver.pace * paceWeight +
+        driver.wet * wetWeight +
+        driver.teamPower * carWeight;
+
+      score += randomNormal() * 6;
+      score += randomBetween(-2.5, 2.5) * track.overtaking;
+
+      if (weather === "wet") score += randomBetween(-5, 5);
+      if (weather === "mixed") score += randomBetween(-7, 7);
+
+      return score;
+    }
+
+    function simulateRace(track, weather) {
+      const results = state.drivers.map(driver => {
+        const baseFailure =
+          (100 - driver.reliability) / 230 +
+          track.chaos +
+          (weather === "wet" ? 0.045 : weather === "mixed" ? 0.02 : 0);
+
+        const dnf = Math.random() < baseFailure;
+        const score = calculateDriverScore(driver, track, weather);
+
+        return {
+          id: driver.id,
+          name: driver.name,
+          age: driver.age,
+          nationality: driver.nationality,
+          flag: driver.flag,
+          photo: driver.photo,
+          team: driver.team,
+          color: driver.color,
+          score,
+          dnf,
+          reason: dnf
+            ? ["Acidente", "Falha mecânica", "Problema hidráulico", "Colisão"][randomInteger(0, 3)]
+            : "Finalizou",
+          pointsEarned: 0,
+          fastestLap: false
+        };
+      });
+
+      results.sort((a, b) => {
+        if (a.dnf !== b.dnf) return a.dnf ? 1 : -1;
+        return b.score - a.score;
+      });
+
+      results.forEach((result, index) => {
+        if (!result.dnf && index < POINTS.length) {
+          result.pointsEarned = POINTS[index];
+        }
+      });
+
+      const eligibleFastestLap = results.filter(result => !result.dnf).slice(0, 10);
+      const fastestLap = eligibleFastestLap.length > 0
+        ? eligibleFastestLap[randomInteger(0, eligibleFastestLap.length - 1)]
+        : null;
+
+      if (fastestLap) {
+        fastestLap.fastestLap = true;
+        fastestLap.pointsEarned += 1;
+      }
+
+      results.forEach((result, index) => {
+        const driver = state.drivers.find(item => item.id === result.id);
+
+        driver.points += result.pointsEarned;
+
+        if (index === 0 && !result.dnf) {
+          driver.wins += 1;
+          driver.careerWins += 1;
+        }
+
+        if (index < 3 && !result.dnf) {
+          driver.podiums += 1;
+        }
+      });
+
+      state.round += 1;
+
+      state.lastRace = {
+        track: track.name,
+        weather,
+        results,
+        fastestLap: fastestLap ? fastestLap.name : null
+      };
+
+      saveState();
+
+      return {
+        results,
+        fastestLap
+      };
+    }
+
+    function getSortedDrivers(source = state.drivers) {
+      return [...source].sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (b.podiums !== a.podiums) return b.podiums - a.podiums;
+        return b.pace - a.pace;
+      });
+    }
+
+    function getTeamStandings(source = state.drivers) {
+      const teams = new Map();
+
+      source.forEach(driver => {
+        if (!teams.has(driver.team)) {
+          teams.set(driver.team, {
+            name: driver.team,
+            color: driver.color,
+            points: 0,
+            wins: 0,
+            powerTotal: 0,
+            driverCount: 0
+          });
+        }
+
+        const team = teams.get(driver.team);
+        team.points += driver.points;
+        team.wins += driver.wins;
+        team.powerTotal += driver.teamPower;
+        team.driverCount += 1;
+        team.power = Math.round(team.powerTotal / team.driverCount);
+      });
+
+      return [...teams.values()].sort((a, b) => {
+        if (b.points !== a.points) return b.points - a.points;
+        return b.wins - a.wins;
+      });
+    }
+
+    function retirementChance(age) {
+      if (age >= 46) return 1;
+      if (age >= 43) return 0.78;
+      if (age >= 40) return 0.52;
+      if (age >= 38) return 0.26;
+      if (age >= 36) return 0.12;
+      if (age >= 34) return 0.04;
+      return 0;
+    }
+
+    function generateUniqueRookieName(existingNames) {
+      for (let attempt = 0; attempt < 100; attempt += 1) {
+        const firstName = rookieFirstNames[randomInteger(0, rookieFirstNames.length - 1)];
+        const lastName = rookieLastNames[randomInteger(0, rookieLastNames.length - 1)];
+        const name = `${firstName} ${lastName}`;
+
+        if (!existingNames.has(name)) {
+          return name;
+        }
+      }
+
+      return `Piloto Academia ${Date.now().toString().slice(-4)}`;
+    }
+
+    function generateRookie(retiredDriver, existingNames) {
+      const name = generateUniqueRookieName(existingNames);
+      existingNames.add(name);
+
+      const teamBonus = (retiredDriver.teamPower - 75) * 0.18;
+      const pace = clamp(Math.round(randomBetween(77, 86) + teamBonus), 76, 91);
+      const potential = clamp(pace + randomInteger(5, 13), 88, 99);
+      const origin = rookieNationalities[randomInteger(0, rookieNationalities.length - 1)];
+
+      return createDriver({
+        id: `rookie-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        name,
+        age: randomInteger(18, 21),
+        nationality: origin.nationality,
+        flag: origin.flag,
+        photo: generatedPortrait(name, retiredDriver.color),
+        team: retiredDriver.team,
+        color: retiredDriver.color,
+        pace,
+        wet: clamp(pace + randomInteger(-5, 5), 74, 92),
+        reliability: randomInteger(82, 94),
+        teamPower: retiredDriver.teamPower,
+        potential,
+        titles: 0,
+        titleYears: [],
+        careerWins: 0,
+        seasons: 0,
+        rookie: true
+      }, randomInteger(1000, 9999));
+    }
+
+    function calculateTeamDevelopment(finalTeams) {
+      const changes = new Map();
+      const total = finalTeams.length;
+
+      finalTeams.forEach((team, index) => {
+        let delta;
+
+        if (index <= 2) {
+          // Equipes da frente podem manter o domínio, mas também sofrer com mudanças de regulamento.
+          delta = randomInteger(-3, 1);
+        } else if (index >= total - 3) {
+          // Equipes do fundo recebem uma chance maior de recuperação.
+          delta = randomInteger(0, 4);
+        } else {
+          delta = randomInteger(-2, 2);
+        }
+
+        // Pequena chance de um grande acerto ou projeto fracassado.
+        const breakthrough = Math.random();
+
+        if (breakthrough < 0.08) delta += 2;
+        if (breakthrough > 0.94) delta -= 2;
+
+        changes.set(team.name, clamp(delta, -4, 5));
+      });
+
+      return changes;
+    }
+
+    function evolveGrid(finalTeams) {
+      const existingNames = new Set(state.drivers.map(driver => driver.name));
+      const retired = [];
+      const rookies = [];
+      const development = [];
+
+      const teamPowerChanges = calculateTeamDevelopment(finalTeams);
+
+      finalTeams.forEach(team => {
+        const teamDrivers = state.drivers.filter(driver => driver.team === team.name);
+        const before = teamDrivers[0]?.teamPower ?? 80;
+        const delta = teamPowerChanges.get(team.name) || 0;
+        const after = clamp(before + delta, 72, 105);
+
+        development.push({
+          team: team.name,
+          color: team.color,
+          before,
+          after,
+          delta
+        });
+
+        const record = state.teamRecords[team.name] || {
+          name: team.name,
+          color: team.color,
+          titles: 0,
+          championshipYears: [],
+          currentPower: before,
+          bestPower: before,
+          lastDelta: 0
+        };
+
+        record.currentPower = after;
+        record.bestPower = Math.max(record.bestPower || after, after);
+        record.lastDelta = delta;
+        state.teamRecords[team.name] = record;
+      });
+
+      state.drivers.forEach(driver => {
+        driver.age += 1;
+        driver.seasons += 1;
+
+        const teamDevelopment = development.find(item => item.team === driver.team);
+        driver.teamPower = teamDevelopment?.after ?? driver.teamPower;
+
+        const potentialGap = Math.max(0, driver.potential - driver.pace);
+        let paceChange = 0;
+        let wetChange = 0;
+        let reliabilityChange = 0;
+
+        if (driver.age <= 22) {
+          // Jovens evoluem com frequência, principalmente quando estão longe do potencial.
+          paceChange = randomInteger(0, potentialGap >= 6 ? 2 : 1);
+          wetChange = randomInteger(0, potentialGap >= 5 ? 2 : 1);
+          reliabilityChange = randomInteger(0, 1);
+        } else if (driver.age <= 27) {
+          // Pilotos em formação ainda podem crescer bastante.
+          paceChange = randomInteger(-1, 1);
+
+          if (potentialGap >= 3 && Math.random() < 0.62) {
+            paceChange = Math.max(1, paceChange);
+          }
+
+          wetChange = randomInteger(-1, 1);
+
+          if (driver.wet < driver.potential - 2 && Math.random() < 0.45) {
+            wetChange = Math.max(1, wetChange);
+          }
+
+          reliabilityChange = randomInteger(0, 1);
+        } else if (driver.age <= 31) {
+          // Auge: podem melhorar, manter ou cair levemente.
+          paceChange = randomInteger(-1, 1);
+
+          if (potentialGap >= 2 && Math.random() < 0.48) {
+            paceChange = 1;
+          }
+
+          wetChange = randomInteger(-1, 1);
+          reliabilityChange = randomInteger(-1, 1);
+        } else if (driver.age <= 35) {
+          paceChange = randomInteger(-1, 0);
+          wetChange = randomInteger(-1, 1);
+          reliabilityChange = randomInteger(-1, 0);
+
+          if (potentialGap >= 2 && Math.random() < 0.18) {
+            paceChange = 1;
+          }
+        } else {
+          // Veteranos ainda podem ter grandes temporadas, mas tendem a perder ritmo.
+          paceChange = randomInteger(-2, 0);
+          wetChange = randomInteger(-1, 0);
+          reliabilityChange = randomInteger(-1, 0);
+        }
+
+        driver.pace = clamp(
+          driver.pace + paceChange,
+          72,
+          Math.max(driver.potential, driver.pace)
+        );
+
+        driver.wet = clamp(
+          driver.wet + wetChange,
+          72,
+          Math.max(driver.potential, driver.wet)
+        );
+
+        driver.reliability = clamp(
+          driver.reliability + reliabilityChange,
+          76,
+          99
+        );
+      });
+
+      let retiringDrivers = state.drivers.filter(driver => {
+        return Math.random() < retirementChance(driver.age);
+      });
+
+      if (retiringDrivers.length === 0) {
+        const oldest = [...state.drivers].sort((a, b) => b.age - a.age)[0];
+
+        if (oldest.age >= 41) {
+          retiringDrivers = [oldest];
+        }
+      }
+
+      retiringDrivers.forEach(driver => {
+        const legend = {
+          ...driver,
+          retired: true,
+          retirementYear: state.season
+        };
+
+        state.retiredLegends = state.retiredLegends.filter(item => item.id !== driver.id);
+        state.retiredLegends.push(legend);
+
+        retired.push({
+          name: driver.name,
+          age: driver.age,
+          nationality: driver.nationality,
+          flag: driver.flag,
+          photo: driver.photo,
+          team: driver.team,
+          titles: driver.titles,
+          careerWins: driver.careerWins
+        });
+
+        const rookie = generateRookie(driver, existingNames);
+
+        rookies.push({
+          name: rookie.name,
+          age: rookie.age,
+          nationality: rookie.nationality,
+          flag: rookie.flag,
+          team: rookie.team,
+          pace: rookie.pace
+        });
+
+        const index = state.drivers.findIndex(item => item.id === driver.id);
+        state.drivers.splice(index, 1, rookie);
+      });
+
+      return {
+        retired,
+        rookies,
+        development
+      };
+    }
+
+    function finishSeason() {
+      const finalDrivers = getSortedDrivers().map(driver => ({ ...driver }));
+      const finalTeams = getTeamStandings(finalDrivers);
+      const champion = finalDrivers[0];
+      const constructorChampion = finalTeams[0];
+
+      const realChampion = state.drivers.find(driver => driver.id === champion.id);
+      realChampion.titles += 1;
+      realChampion.titleYears = Array.isArray(realChampion.titleYears)
+        ? realChampion.titleYears
+        : [];
+      realChampion.titleYears.push(state.season);
+
+      champion.titles = realChampion.titles;
+      champion.titleYears = [...realChampion.titleYears];
+
+      const teamRecord = state.teamRecords[constructorChampion.name] || {
+        name: constructorChampion.name,
+        color: constructorChampion.color,
+        titles: 0,
+        championshipYears: [],
+        currentPower: constructorChampion.power || 80,
+        bestPower: constructorChampion.power || 80,
+        lastDelta: 0
+      };
+
+      teamRecord.titles += 1;
+      teamRecord.championshipYears = Array.isArray(teamRecord.championshipYears)
+        ? teamRecord.championshipYears
+        : [];
+      teamRecord.championshipYears.push(state.season);
+      state.teamRecords[constructorChampion.name] = teamRecord;
+
+      const market = evolveGrid(finalTeams);
+
+      const historyEntry = {
+        season: state.season,
+        driverId: champion.id,
+        driverChampion: champion.name,
+        driverAge: champion.age,
+        driverNationality: champion.nationality,
+        driverFlag: champion.flag,
+        driverPhoto: champion.photo,
+        driverColor: champion.color,
+        driverTeam: champion.team,
+        driverPoints: champion.points,
+        driverWins: champion.wins,
+        driverCareerWins: champion.careerWins,
+        driverTitles: champion.titles,
+        teamChampion: constructorChampion.name,
+        teamColor: constructorChampion.color,
+        teamPoints: constructorChampion.points,
+        development: market.development
+      };
+
+      state.history.unshift(historyEntry);
+
+      state.seasonCompleted = true;
+      state.pendingSummary = {
+        season: state.season,
+        champion: historyEntry,
+        retired: market.retired,
+        rookies: market.rookies,
+        development: market.development,
+        finalDrivers,
+        finalTeams
+      };
+
+      saveState();
+      renderAll();
+      openSeasonModal();
+    }
+
+    function beginNextSeason() {
+      state.season += 1;
+      state.round = 0;
+      state.seasonCompleted = false;
+      state.lastRace = null;
+      state.pendingSummary = null;
+
+      state.drivers.forEach(driver => {
+        driver.points = 0;
+        driver.wins = 0;
+        driver.podiums = 0;
+        driver.rookie = false;
+      });
+
+      saveState();
+      seasonModal.classList.remove("active");
+      resetRacePresentation();
+      renderAll();
+    }
+
+
+    function initials(name) {
+      return name
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(part => part[0])
+        .join("")
+        .toUpperCase();
+    }
+
+    function portraitHTML(person, size = "") {
+      const image = person.photo || generatedPortrait(person.name, person.color || "#555555");
+
+      return `
+        <div class="portrait ${size}" style="--portrait-color:${person.color || "#555555"}">
+          <span>${initials(person.name)}</span>
+          <img
+            src="${image}"
+            alt="Foto de ${person.name}"
+            loading="lazy"
+            onerror="this.style.display='none'"
+          >
+        </div>
+      `;
+    }
+
+    function trendHTML(delta) {
+      if (delta > 0) return `<strong class="trend-up">▲ +${delta}</strong>`;
+      if (delta < 0) return `<strong class="trend-down">▼ ${delta}</strong>`;
+      return `<strong class="trend-flat">— 0</strong>`;
+    }
+
+    function renderRaceResults(results) {
+      raceResults.innerHTML = results.map((result, index) => {
+        const podiumClass =
+          index === 0 ? "podium-1" :
+          index === 1 ? "podium-2" :
+          index === 2 ? "podium-3" : "";
+
+        const status = result.dnf
+          ? `<span class="tag dnf">${result.reason}</span>`
+          : result.fastestLap
+            ? `<span class="tag">⚡ Volta rápida</span>`
+            : `<span class="tag">Finalizou</span>`;
+
+        const points = result.pointsEarned > 0
+          ? `<span class="tag points">+${result.pointsEarned}</span>`
+          : "0";
+
+        return `
+          <tr class="${podiumClass}">
+            <td class="position">${index + 1}</td>
+            <td>
+              <div class="driver">
+                ${portraitHTML(result)}
+                <div>
+                  <strong>${result.flag || "🏁"} ${result.name}</strong>
+                  <small>${result.nationality || "Não informada"} · ${result.team}</small>
+                </div>
+              </div>
+            </td>
+            <td>${result.age}</td>
+            <td>${status}</td>
+            <td>${points}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderStandings() {
+      const standingsSource =
+        state.seasonCompleted && state.pendingSummary
+          ? state.pendingSummary.finalDrivers
+          : state.drivers;
+
+      const sortedDrivers = getSortedDrivers(standingsSource);
+      const sortedTeams =
+        state.seasonCompleted && state.pendingSummary
+          ? state.pendingSummary.finalTeams
+          : getTeamStandings(standingsSource);
+
+      driverStandingsBody.innerHTML = sortedDrivers.map((driver, index) => {
+        const championTag =
+          state.seasonCompleted && index === 0
+            ? `<span class="tag champion">Campeão</span>`
+            : "";
+
+        return `
+          <tr>
+            <td class="position">${index + 1}</td>
+            <td>
+              <div class="driver">
+                ${portraitHTML(driver)}
+                <div>
+                  <strong>${driver.flag || "🏁"} ${driver.name} ${championTag}</strong>
+                  <small>
+                    ${driver.nationality || "Não informada"} · ${driver.team} ·
+                    ${driver.wins} vitórias em ${state.season} ·
+                    ${driver.careerWins || 0} na carreira · ${driver.titles || 0} títulos
+                  </small>
+                </div>
+              </div>
+            </td>
+            <td>${driver.age}</td>
+            <td><strong>${driver.points}</strong></td>
+          </tr>
+        `;
+      }).join("");
+
+      teamStandingsBody.innerHTML = sortedTeams.map((team, index) => `
+        <tr>
+          <td class="position">${index + 1}</td>
+          <td>
+            <div class="driver">
+              <span class="team-dot" style="--team-color:${team.color}"></span>
+              <div>
+                <strong>${team.name}</strong>
+                <small>${team.wins} vitórias</small>
+              </div>
+            </div>
+          </td>
+          <td><strong>${team.points}</strong></td>
+        </tr>
+      `).join("");
+    }
+
+    function renderChampionshipTimeline() {
+      if (state.history.length === 0) {
+        championshipTimeline.innerHTML = `
+          <div class="legacy-empty">
+            A linha do tempo começará quando a temporada de 2026 terminar.
+          </div>
+        `;
+        return;
+      }
+
+      championshipTimeline.innerHTML = state.history.map(item => `
+        <article
+          class="champion-history-card"
+          style="--champion-color:${item.driverColor || item.teamColor || "#777777"}"
+        >
+          <div
+            class="champion-year"
+            style="background:${item.driverColor || item.teamColor || "#777777"}"
+          >
+            ${item.season}
+          </div>
+
+          <div class="champion-person">
+            ${portraitHTML({
+              name: item.driverChampion,
+              photo: item.driverPhoto,
+              color: item.driverColor
+            }, "large")}
+
+            <div>
+              <h3>${item.driverFlag || "🏁"} ${item.driverChampion}</h3>
+              <p>
+                ${item.driverNationality || "Nacionalidade não informada"} ·
+                ${item.driverTeam}<br>
+                ${item.driverPoints} pontos · ${item.driverWins} vitórias no ano ·
+                ${item.driverTitles || 1} títulos na carreira
+              </p>
+            </div>
+          </div>
+
+          <div class="constructor-chip">
+            <span>Construtores</span>
+            <strong>${item.teamChampion}</strong>
+            <span>${item.teamPoints} pontos</span>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function getAllDriverLegends() {
+      const people = new Map();
+
+      [...state.drivers, ...(state.retiredLegends || [])].forEach(driver => {
+        const existing = people.get(driver.id);
+
+        if (!existing || driver.retired) {
+          people.set(driver.id, driver);
+        }
+      });
+
+      return [...people.values()].sort((a, b) => {
+        if ((b.titles || 0) !== (a.titles || 0)) return (b.titles || 0) - (a.titles || 0);
+        if ((b.careerWins || 0) !== (a.careerWins || 0)) return (b.careerWins || 0) - (a.careerWins || 0);
+        return a.name.localeCompare(b.name);
+      });
+    }
+
+    function renderDriverHallOfFame() {
+      const legends = getAllDriverLegends();
+
+      driverHallOfFame.innerHTML = legends.map(driver => {
+        const years = Array.isArray(driver.titleYears) && driver.titleYears.length
+          ? [...driver.titleYears].sort((a, b) => a - b).join(", ")
+          : "Ainda sem título";
+
+        return `
+          <article class="fame-card" style="--fame-color:${driver.color || "#777777"}">
+            <div class="fame-card-top">
+              ${portraitHTML(driver, "large")}
+              <div>
+                <h3>${driver.flag || "🏁"} ${driver.name}</h3>
+                <p>${driver.nationality || "Não informada"} · ${driver.team}</p>
+                <span class="status-pill ${driver.retired ? "retired" : ""}">
+                  ${driver.retired ? `Aposentado em ${driver.retirementYear}` : "Ativo"}
+                </span>
+              </div>
+            </div>
+
+            <div class="fame-numbers">
+              <div class="fame-number">
+                <span>Títulos</span>
+                <strong>${driver.titles || 0}</strong>
+              </div>
+              <div class="fame-number">
+                <span>Vitórias</span>
+                <strong>${driver.careerWins || 0}</strong>
+              </div>
+            </div>
+
+            <div class="title-years">
+              <strong>Anos dos títulos:</strong> ${years}
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderTeamHallOfFame() {
+      const records = Object.values(state.teamRecords || {}).sort((a, b) => {
+        if ((b.titles || 0) !== (a.titles || 0)) return (b.titles || 0) - (a.titles || 0);
+        if ((b.bestPower || 0) !== (a.bestPower || 0)) return (b.bestPower || 0) - (a.bestPower || 0);
+        return a.name.localeCompare(b.name);
+      });
+
+      teamHallOfFame.innerHTML = records.map(record => {
+        const years = record.championshipYears?.length
+          ? [...record.championshipYears].sort((a, b) => a - b).join(", ")
+          : "Ainda sem título na simulação";
+
+        return `
+          <article class="team-fame-card" style="--team-color:${record.color}">
+            <div class="team-fame-head">
+              <div class="team-fame-name">
+                <span class="team-mark"></span>
+                <div>
+                  <strong>${record.name}</strong>
+                  <small>${years}</small>
+                </div>
+              </div>
+              <strong>${record.titles || 0} títulos</strong>
+            </div>
+
+            <div class="power-bar">
+              <div
+                class="power-fill"
+                style="width:${clamp(record.bestPower || 0, 0, 105) / 105 * 100}%"
+              ></div>
+            </div>
+            <small>Melhor força de carro: ${record.bestPower || record.currentPower || 0}</small>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderTeamDevelopment() {
+      const currentTeams = getTeamStandings(state.drivers)
+        .sort((a, b) => (b.power || 0) - (a.power || 0));
+
+      teamDevelopmentList.innerHTML = currentTeams.map(team => {
+        const record = state.teamRecords?.[team.name] || {
+          currentPower: team.power,
+          lastDelta: 0
+        };
+
+        return `
+          <article class="development-row" style="--team-color:${team.color}">
+            <div class="development-head">
+              <div class="development-name">
+                <span class="team-mark"></span>
+                <div>
+                  <strong>${team.name}</strong>
+                  <small>Força do carro: ${team.power || record.currentPower}</small>
+                </div>
+              </div>
+              ${trendHTML(record.lastDelta || 0)}
+            </div>
+
+            <div class="power-bar">
+              <div
+                class="power-fill"
+                style="width:${clamp(team.power || record.currentPower, 0, 105) / 105 * 100}%"
+              ></div>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function renderCalendar() {
+      const currentTrackIndex = Math.min(state.round, tracks.length - 1);
+      const currentTrack = tracks[currentTrackIndex];
+
+      trackSelect.innerHTML = `
+        <option>
+          Etapa ${currentTrackIndex + 1}/${tracks.length} · GP de ${currentTrack.name} · ${currentTrack.laps} voltas
+        </option>
+      `;
+
+      if (state.seasonCompleted) {
+        roundCounter.textContent = `Temporada ${state.season} encerrada`;
+        simulateBtn.disabled = true;
+      } else {
+        roundCounter.textContent = `Etapa ${state.round + 1} de ${tracks.length}`;
+        simulateBtn.disabled = false;
+      }
+
+      seasonNumber.textContent = state.season;
+    }
+
+    function renderLastRace() {
+      if (!state.lastRace) {
+        return;
+      }
+
+      renderRaceResults(state.lastRace.results);
+      raceTitle.textContent = `GP de ${state.lastRace.track} · ${weatherLabel(state.lastRace.weather)}`;
+      winnerName.textContent = state.lastRace.results[0]?.name || "—";
+      fastestLapName.textContent = state.lastRace.fastestLap || "—";
+      weatherName.textContent = weatherLabel(state.lastRace.weather);
+    }
+
+    function renderAll() {
+      renderCalendar();
+      renderStandings();
+      renderTeamDevelopment();
+      renderChampionshipTimeline();
+      renderDriverHallOfFame();
+      renderTeamHallOfFame();
+      renderLastRace();
+    }
+
+    function createMarketRows(items, type) {
+      if (!items || items.length === 0) {
+        return `<div class="market-row"><strong>Nenhuma mudança</strong><span>O grid foi mantido.</span></div>`;
+      }
+
+      if (type === "retired") {
+        return items.map(item => `
+          <div class="market-row">
+            <strong>${item.name}</strong>
+            <span>
+              ${item.flag || "🏁"} ${item.nationality || "Não informada"} · ${item.team} ·
+              ${item.age} anos · ${item.titles} títulos · ${item.careerWins} vitórias
+            </span>
+          </div>
+        `).join("");
+      }
+
+      return items.map(item => `
+        <div class="market-row">
+          <strong>${item.name}</strong>
+          <span>${item.flag || "🏁"} ${item.nationality || "Não informada"} · ${item.team} · ${item.age} anos · ritmo ${item.pace}</span>
+        </div>
+      `).join("");
+    }
+
+    function openSeasonModal() {
+      const summary = state.pendingSummary;
+
+      if (!summary) return;
+
+      modalTitle.textContent = `${summary.champion.driverChampion} é o campeão!`;
+      modalSubtitle.textContent =
+        `A temporada ${summary.season} terminou após ${tracks.length} corridas. ` +
+        `O mercado de pilotos já se moveu para formar o próximo grid.`;
+
+      driverChampion.textContent =
+        `${summary.champion.driverFlag || "🏁"} ${summary.champion.driverChampion} · ${summary.champion.driverPoints} pontos`;
+
+      teamChampion.textContent =
+        `${summary.champion.teamChampion} · ${summary.champion.teamPoints} pontos`;
+
+      retirementList.innerHTML = createMarketRows(summary.retired, "retired");
+      rookieList.innerHTML = createMarketRows(summary.rookies, "rookies");
+      modalDevelopmentList.innerHTML = (summary.development || []).map(item => `
+        <div class="market-row">
+          <strong>${item.team}</strong>
+          <span>
+            ${item.before} → ${item.after}
+            ${item.delta > 0 ? `▲ +${item.delta}` : item.delta < 0 ? `▼ ${item.delta}` : "— 0"}
+          </span>
+        </div>
+      `).join("");
+      nextSeasonBtn.textContent = `Começar temporada ${summary.season + 1}`;
+
+      seasonModal.classList.add("active");
+    }
+
+    function animateRace(track, callback) {
+      simulateBtn.disabled = true;
+      resetBtn.disabled = true;
+      raceStatus.classList.add("active");
+
+      let progress = 0;
+
+      const messages = [
+        "Luzes apagadas. A corrida começou!",
+        "Primeiras disputas por posição...",
+        "Estratégias de pneus em andamento...",
+        "Janela de pit stops aberta...",
+        "Último terço da corrida...",
+        "Bandeirada se aproximando..."
+      ];
+
+      const interval = setInterval(() => {
+        progress += 2;
+
+        const currentLap = Math.min(
+          track.laps,
+          Math.ceil((progress / 100) * track.laps)
+        );
+
+        progressBar.style.width = `${progress}%`;
+        lapText.textContent = `Volta ${currentLap}/${track.laps}`;
+
+        const messageIndex = Math.min(
+          messages.length - 1,
+          Math.floor((progress / 100) * messages.length)
+        );
+
+        statusText.textContent = messages[messageIndex];
+
+        if (progress >= 100) {
+          clearInterval(interval);
+          statusText.textContent = "Bandeirada! Resultado confirmado.";
+
+          setTimeout(() => {
+            resetBtn.disabled = false;
+            callback();
+          }, 300);
+        }
+      }, 48);
+    }
+
+    function startRace() {
+      if (state.seasonCompleted || state.round >= tracks.length) {
+        openSeasonModal();
+        return;
+      }
+
+      const track = tracks[state.round];
+      const weather = resolveWeather();
+
+      animateRace(track, () => {
+        const race = simulateRace(track, weather);
+
+        renderRaceResults(race.results);
+        raceTitle.textContent = `GP de ${track.name} · ${weatherLabel(weather)}`;
+        winnerName.textContent = race.results[0]?.name || "—";
+        fastestLapName.textContent = race.fastestLap?.name || "—";
+        weatherName.textContent = weatherLabel(weather);
+
+        renderAll();
+
+        if (state.round >= tracks.length) {
+          finishSeason();
+        }
+      });
+    }
+
+    function resetRacePresentation() {
+      raceResults.innerHTML = `
+        <tr>
+          <td colspan="5" class="empty">
+            Nova temporada criada. Simule a primeira etapa.
+          </td>
+        </tr>
+      `;
+
+      raceTitle.textContent = "Nenhuma corrida simulada";
+      winnerName.textContent = "—";
+      fastestLapName.textContent = "—";
+      weatherName.textContent = "—";
+      progressBar.style.width = "0%";
+      lapText.textContent = "Volta 0/0";
+      statusText.textContent = "Preparando o grid...";
+      raceStatus.classList.remove("active");
+    }
+
+    function resetCareer() {
+      const confirmed = confirm(
+        "Isso apagará todas as temporadas, campeões, aposentadorias e novatos. Deseja reiniciar a carreira?"
+      );
+
+      if (!confirmed) return;
+
+      state = createFreshState();
+      saveState();
+      seasonModal.classList.remove("active");
+      resetRacePresentation();
+      renderAll();
+    }
+
+    function init() {
+      renderAll();
+
+      if (state.seasonCompleted && state.pendingSummary) {
+        openSeasonModal();
+      }
+
+      simulateBtn.addEventListener("click", startRace);
+      resetBtn.addEventListener("click", resetCareer);
+      nextSeasonBtn.addEventListener("click", beginNextSeason);
+    }
+
+    init();
+  </script>
+</body>
+</html>
